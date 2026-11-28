@@ -28,6 +28,41 @@ interface ConnectedAccountRow {
   display_name: string | null;
 }
 
+const SOCIAL_PLATFORMS = [
+  {
+    id: "twitch",
+    name: "Twitch",
+    description: "Channel handle & stream identity",
+    connectHref: "/api/oauth/twitch/start",
+    ready: true,
+    accent: "#6441a5",
+  },
+  {
+    id: "youtube",
+    name: "YouTube",
+    description: "Channel stats & creator profile",
+    connectHref: null,
+    ready: false,
+    accent: "#dc2626",
+  },
+  {
+    id: "tiktok",
+    name: "TikTok",
+    description: "Creator handle & profile sync",
+    connectHref: null,
+    ready: false,
+    accent: "#111827",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    description: "Creator account & social badge",
+    connectHref: null,
+    ready: false,
+    accent: "#be185d",
+  },
+] as const;
+
 export default function DashboardPage() {
   const router = useRouter();
   const [supabase] = useState(() => createSupabaseBrowserClient());
@@ -35,12 +70,15 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
+  // Profile state
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [profileStatus, setProfileStatus] = useState<string | null>(null);
 
+  // Links state
   const [links, setLinks] = useState<AffiliateLinkRow[]>([]);
   const [title, setTitle] = useState("");
   const [affiliateUrl, setAffiliateUrl] = useState("");
@@ -49,6 +87,7 @@ export default function DashboardPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [linkStatus, setLinkStatus] = useState<string | null>(null);
 
+  // Connected accounts state
   const [accounts, setAccounts] = useState<ConnectedAccountRow[]>([]);
 
   const refreshLinks = useCallback(
@@ -134,11 +173,11 @@ export default function DashboardPage() {
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
     if (!userId) return;
-    setProfileStatus("Saving...");
+    setProfileStatus("Saving changes...");
 
     const cleanedUsername = username.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     if (!cleanedUsername) {
-      setProfileStatus("Please enter a valid username.");
+      setProfileStatus("Enter a valid username using letters or numbers.");
       return;
     }
 
@@ -156,14 +195,14 @@ export default function DashboardPage() {
       setProfileStatus(`Error: ${error.message}`);
     } else {
       setUsername(cleanedUsername);
-      setProfileStatus("Profile saved.");
+      setProfileStatus("Profile updated.");
     }
   }
 
   async function handleAddLink(e: FormEvent) {
     e.preventDefault();
     if (!userId) return;
-    setLinkStatus("Adding...");
+    setLinkStatus("Saving link...");
 
     const { error } = await supabase.from("affiliate_links").insert({
       user_id: userId,
@@ -183,7 +222,7 @@ export default function DashboardPage() {
       setPriceNote("");
       setDescription("");
       setImageUrl("");
-      setLinkStatus("Link added.");
+      setLinkStatus("Affiliate link published.");
       await refreshLinks(userId);
     }
   }
@@ -199,281 +238,565 @@ export default function DashboardPage() {
     router.replace("/login");
   }
 
+  function handleCopyPublicUrl() {
+    if (!username || typeof navigator === "undefined") return;
+    navigator.clipboard.writeText(`https://novaco-alpha.vercel.app/${username}`);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  }
+
   if (loading) {
     return (
-      <main style={{ padding: 40, fontFamily: "system-ui" }}>
-        Loading dashboard...
+      <main
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          background: "#f6f6f2",
+          fontFamily: "system-ui, -apple-system, sans-serif",
+          color: "#4b5563",
+        }}
+      >
+        Loading your creator workspace...
       </main>
     );
   }
 
   const totalClicks = links.reduce((sum, item) => sum + (item.clicks ?? 0), 0);
-  const publicUrl = `https://novaco-alpha.vercel.app/${username}`;
+  const publicUrl = `https://novaco-alpha.vercel.app/${username || "creator"}`;
 
   return (
     <main
       style={{
-        maxWidth: 820,
-        margin: "0 auto",
-        padding: "36px 20px",
-        fontFamily: "system-ui, sans-serif",
+        minHeight: "100vh",
+        background: "#f6f6f2",
+        color: "#111827",
+        fontFamily: "system-ui, -apple-system, sans-serif",
+        padding: "36px 20px 64px",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: 28,
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0, fontSize: 28 }}>Creator Dashboard</h1>
-          <p style={{ margin: "4px 0 0", color: "#555", fontSize: 14 }}>
-            Signed in as {userEmail} · Total clicks: <strong>{totalClicks}</strong>
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          {username ? (
-            <a
-              href={`/${username}`}
-              target="_blank"
-              rel="noopener noreferrer"
+      <div style={{ maxWidth: 980, margin: "0 auto" }}>
+        {/* Top Header */}
+        <header
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: 16,
+            marginBottom: 24,
+          }}
+        >
+          <div>
+            <div
               style={{
-                padding: "8px 14px",
-                borderRadius: 8,
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: "0.18em",
+                color: "#6b7280",
+                marginBottom: 6,
+              }}
+            >
+              NOVACO STUDIO
+            </div>
+            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>
+              {displayName || `@${username || "creator"}`}
+            </h1>
+            <p style={{ margin: "6px 0 0", fontSize: 14, color: "#6b7280" }}>
+              {userEmail}
+            </p>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={handleCopyPublicUrl}
+              style={{
+                padding: "10px 14px",
+                borderRadius: 10,
                 border: "1px solid #d1d5db",
-                textDecoration: "none",
-                color: "#111",
-              }}
-            >
-              View Public Page
-            </a>
-          ) : null}
-          <button
-            type="button"
-            onClick={handleSignOut}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 8,
-              border: "1px solid #d1d5db",
-              background: "#fff",
-              cursor: "pointer",
-            }}
-          >
-            Sign Out
-          </button>
-        </div>
-      </div>
-
-      <section
-        style={{
-          border: "1px solid #e5e7eb",
-          borderRadius: 12,
-          padding: 20,
-          marginBottom: 28,
-        }}
-      >
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Public Profile</h2>
-        <p style={{ fontSize: 13, color: "#555" }}>
-          Public URL: <a href={publicUrl}>{publicUrl}</a>
-        </p>
-        <form onSubmit={handleSaveProfile} style={{ display: "grid", gap: 12 }}>
-          <input
-            placeholder="Username (e.g. jamiebaeu)"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <input
-            placeholder="Display Name"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <textarea
-            placeholder="Short creator bio"
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            rows={2}
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <button
-              type="submit"
-              style={{
-                padding: "10px 16px",
-                borderRadius: 8,
-                border: "none",
-                background: "#111",
-                color: "#fff",
+                background: "#ffffff",
+                color: "#111827",
+                fontSize: 13,
+                fontWeight: 600,
                 cursor: "pointer",
               }}
             >
-              Save Profile
+              {copiedLink ? "Link Copied" : "Copy Public URL"}
             </button>
-            {profileStatus ? <span style={{ fontSize: 14 }}>{profileStatus}</span> : null}
-          </div>
-        </form>
-      </section>
-
-      <section
-        style={{
-          border: "1px solid #e5e7eb",
-          borderRadius: 12,
-          padding: 20,
-          marginBottom: 28,
-        }}
-      >
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Connected Accounts</h2>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-          <a
-            href="/api/oauth/twitch/start"
-            style={{
-              padding: "9px 14px",
-              borderRadius: 8,
-              background: "#6441a5",
-              color: "#fff",
-              textDecoration: "none",
-              fontSize: 14,
-            }}
-          >
-            Connect Twitch
-          </a>
-        </div>
-        {accounts.length === 0 ? (
-          <p style={{ color: "#666", fontSize: 14, margin: 0 }}>
-            No social accounts connected yet.
-          </p>
-        ) : (
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {accounts.map((acc) => (
-              <li key={acc.id} style={{ marginBottom: 6 }}>
-                <strong>{acc.provider}</strong>: {acc.display_name || acc.handle || "Connected"}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section
-        style={{
-          border: "1px solid #e5e7eb",
-          borderRadius: 12,
-          padding: 20,
-          marginBottom: 28,
-        }}
-      >
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Add Affiliate Link</h2>
-        <form onSubmit={handleAddLink} style={{ display: "grid", gap: 12 }}>
-          <input
-            placeholder="Product Title *"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <input
-            placeholder="Affiliate URL (https://...) *"
-            value={affiliateUrl}
-            onChange={(e) => setAffiliateUrl(e.target.value)}
-            required
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            <input
-              placeholder="Price Note (e.g. $49)"
-              value={priceNote}
-              onChange={(e) => setPriceNote(e.target.value)}
-              style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-            />
-            <input
-              placeholder="Image URL (optional)"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-            />
-          </div>
-          <input
-            placeholder="Short description (optional)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <button
-              type="submit"
-              style={{
-                padding: "10px 16px",
-                borderRadius: 8,
-                border: "none",
-                background: "#111",
-                color: "#fff",
-                cursor: "pointer",
-              }}
-            >
-              Add Link
-            </button>
-            {linkStatus ? <span style={{ fontSize: 14 }}>{linkStatus}</span> : null}
-          </div>
-        </form>
-      </section>
-
-      <section
-        style={{
-          border: "1px solid #e5e7eb",
-          borderRadius: 12,
-          padding: 20,
-        }}
-      >
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Your Saved Links ({links.length})</h2>
-        {links.length === 0 ? (
-          <p style={{ color: "#666", fontSize: 14 }}>No affiliate links added yet.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 12 }}>
-            {links.map((item) => (
-              <div
-                key={item.id}
+            {username ? (
+              <a
+                href={`/${username}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: 12,
-                  border: "1px solid #eee",
-                  borderRadius: 8,
+                  padding: "10px 16px",
+                  borderRadius: 10,
+                  background: "#111827",
+                  color: "#ffffff",
+                  textDecoration: "none",
+                  fontSize: 13,
+                  fontWeight: 600,
                 }}
               >
+                Open Public Page
+              </a>
+            ) : null}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              style={{
+                padding: "10px 14px",
+                borderRadius: 10,
+                border: "1px solid #e5e7eb",
+                background: "#ffffff",
+                color: "#4b5563",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        {/* Live Metrics Row */}
+        <section
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: 14,
+            marginBottom: 24,
+          }}
+        >
+          <div style={cardStyle}>
+            <div style={metricLabelStyle}>TOTAL CLICKS</div>
+            <div style={metricValueStyle}>{totalClicks.toLocaleString()}</div>
+            <div style={metricSubStyle}>Tracked via /api/out/[id]</div>
+          </div>
+          <div style={cardStyle}>
+            <div style={metricLabelStyle}>ACTIVE LINKS</div>
+            <div style={metricValueStyle}>{links.length}</div>
+            <div style={metricSubStyle}>Shown on /{username || "username"}</div>
+          </div>
+          <div style={cardStyle}>
+            <div style={metricLabelStyle}>CONNECTED CHANNELS</div>
+            <div style={metricValueStyle}>{accounts.length} / 4</div>
+            <div style={metricSubStyle}>Twitch, YouTube, TikTok, IG</div>
+          </div>
+        </section>
+
+        {/* Main 2-Column Workspace */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
+            gap: 20,
+            marginBottom: 24,
+          }}
+        >
+          {/* Profile Card */}
+          <section style={cardStyle}>
+            <h2 style={sectionTitleStyle}>Creator Profile</h2>
+            <p style={sectionHintStyle}>
+              Public page:{" "}
+              <a href={publicUrl} style={{ color: "#111827", fontWeight: 600 }}>
+                {publicUrl}
+              </a>
+            </p>
+            <form onSubmit={handleSaveProfile} style={{ display: "grid", gap: 12 }}>
+              <div>
+                <label style={labelStyle}>Handle</label>
+                <input
+                  placeholder="jamiebaeu"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Display Name</label>
+                <input
+                  placeholder="Your creator name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Bio</label>
+                <textarea
+                  placeholder="What you create, review, or recommend..."
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  rows={3}
+                  style={{ ...inputStyle, resize: "vertical" }}
+                />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4 }}>
+                <button type="submit" style={primaryButtonStyle}>
+                  Save Profile
+                </button>
+                {profileStatus ? (
+                  <span style={{ fontSize: 13, color: "#374151" }}>{profileStatus}</span>
+                ) : null}
+              </div>
+            </form>
+          </section>
+
+          {/* Add Affiliate Link Card */}
+          <section style={cardStyle}>
+            <h2 style={sectionTitleStyle}>Add Affiliate Link</h2>
+            <p style={sectionHintStyle}>
+              Add products or gear to your public storefront with click tracking.
+            </p>
+            <form onSubmit={handleAddLink} style={{ display: "grid", gap: 12 }}>
+              <div>
+                <label style={labelStyle}>Item Title *</label>
+                <input
+                  placeholder="e.g. Sony WH-1000XM5 Headphones"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Affiliate URL *</label>
+                <input
+                  placeholder="https://..."
+                  value={affiliateUrl}
+                  onChange={(e) => setAffiliateUrl(e.target.value)}
+                  required
+                  style={inputStyle}
+                />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <div>
-                  <strong>{item.title}</strong>
-                  <div style={{ fontSize: 13, color: "#555" }}>
-                    Clicks: <strong>{item.clicks ?? 0}</strong> ·{" "}
-                    <a href={item.affiliate_url} target="_blank" rel="noopener noreferrer">
-                      {item.affiliate_url}
-                    </a>
-                  </div>
+                  <label style={labelStyle}>Price / Tag</label>
+                  <input
+                    placeholder="$299 or 15% off"
+                    value={priceNote}
+                    onChange={(e) => setPriceNote(e.target.value)}
+                    style={inputStyle}
+                  />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteLink(item.id)}
+                <div>
+                  <label style={labelStyle}>Image URL</label>
+                  <input
+                    placeholder="https://..."
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
+              <div>
+                <label style={labelStyle}>Description</label>
+                <input
+                  placeholder="Why you use or recommend it"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4 }}>
+                <button type="submit" style={primaryButtonStyle}>
+                  Add to Storefront
+                </button>
+                {linkStatus ? (
+                  <span style={{ fontSize: 13, color: "#374151" }}>{linkStatus}</span>
+                ) : null}
+              </div>
+            </form>
+          </section>
+        </div>
+
+        {/* Social Integrations Grid (All 4 Platforms) */}
+        <section style={{ ...cardStyle, marginBottom: 24 }}>
+          <h2 style={sectionTitleStyle}>Connected Social Platforms</h2>
+          <p style={sectionHintStyle}>
+            Link your creator accounts to sync handles and profile metadata.
+          </p>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 14,
+            }}
+          >
+            {SOCIAL_PLATFORMS.map((platform) => {
+              const linked = accounts.find(
+                (a) => a.provider.toLowerCase() === platform.id
+              );
+
+              return (
+                <div
+                  key={platform.id}
                   style={{
-                    padding: "6px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #fca5a5",
-                    background: "#fef2f2",
-                    color: "#b91c1c",
-                    cursor: "pointer",
+                    border: "1px solid #e5e7eb",
+                    borderRadius: 14,
+                    padding: 16,
+                    background: "#fafaf8",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    gap: 12,
                   }}
                 >
-                  Delete
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        marginBottom: 8,
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: 15 }}>{platform.name}</span>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: "3px 8px",
+                          borderRadius: 999,
+                          background: linked ? "#dcfce7" : "#f3f4f6",
+                          color: linked ? "#166534" : "#4b5563",
+                        }}
+                      >
+                        {linked ? "Connected" : platform.ready ? "Ready" : "Setup Pending"}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 13, color: "#6b7280" }}>
+                      {linked
+                        ? `@${linked.handle || linked.display_name || platform.name}`
+                        : platform.description}
+                    </p>
+                  </div>
+
+                  {platform.ready && platform.connectHref ? (
+                    <a
+                      href={platform.connectHref}
+                      style={{
+                        display: "inline-block",
+                        textAlign: "center",
+                        padding: "9px 12px",
+                        borderRadius: 9,
+                        background: platform.accent,
+                        color: "#ffffff",
+                        textDecoration: "none",
+                        fontSize: 13,
+                        fontWeight: 600,
+                      }}
+                    >
+                      {linked ? `Reconnect ${platform.name}` : `Connect ${platform.name}`}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      style={{
+                        padding: "9px 12px",
+                        borderRadius: 9,
+                        border: "1px solid #e5e7eb",
+                        background: "#f3f4f6",
+                        color: "#9ca3af",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: "not-allowed",
+                      }}
+                    >
+                      OAuth Route Next
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        )}
-      </section>
+        </section>
+
+        {/* Published Affiliate Links List */}
+        <section style={cardStyle}>
+          <h2 style={sectionTitleStyle}>Published Affiliate Links ({links.length})</h2>
+          {links.length === 0 ? (
+            <p style={{ color: "#6b7280", fontSize: 14, margin: 0 }}>
+              No links added yet. Use the form above to publish your first item.
+            </p>
+          ) : (
+            <div style={{ display: "grid", gap: 12 }}>
+              {links.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 16,
+                    flexWrap: "wrap",
+                    padding: 14,
+                    borderRadius: 12,
+                    border: "1px solid #e5e7eb",
+                    background: "#ffffff",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.title}
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 8,
+                          objectFit: "cover",
+                          flexShrink: 0,
+                        }}
+                      />
+                    ) : null}
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: 15 }}>{item.title}</strong>
+                        {item.price_note ? (
+                          <span
+                            style={{
+                              fontSize: 12,
+                              fontWeight: 600,
+                              padding: "2px 8px",
+                              borderRadius: 6,
+                              background: "#f3f4f6",
+                              color: "#111827",
+                            }}
+                          >
+                            {item.price_note}
+                          </span>
+                        ) : null}
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 600,
+                            padding: "2px 8px",
+                            borderRadius: 6,
+                            background: "#eef2ff",
+                            color: "#3730a3",
+                          }}
+                        >
+                          {item.clicks ?? 0} clicks
+                        </span>
+                      </div>
+                      {item.description ? (
+                        <div style={{ fontSize: 13, color: "#4b5563", marginTop: 3 }}>
+                          {item.description}
+                        </div>
+                      ) : null}
+                      <div style={{ fontSize: 12, color: "#6b7280", marginTop: 3 }}>
+                        <a
+                          href={item.affiliate_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: "#4b5563" }}
+                        >
+                          {item.affiliate_url}
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteLink(item.id)}
+                    style={{
+                      padding: "7px 12px",
+                      borderRadius: 8,
+                      border: "1px solid #fecaca",
+                      background: "#fef2f2",
+                      color: "#b91c1c",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </main>
   );
 }
+
+const cardStyle: React.CSSProperties = {
+  background: "#ffffff",
+  border: "1px solid #e6e6e0",
+  borderRadius: 16,
+  padding: 22,
+  boxShadow: "0 4px 20px rgba(17, 24, 39, 0.03)",
+};
+
+const sectionTitleStyle: React.CSSProperties = {
+  margin: "0 0 4px",
+  fontSize: 18,
+  fontWeight: 700,
+  color: "#111827",
+};
+
+const sectionHintStyle: React.CSSProperties = {
+  margin: "0 0 16px",
+  fontSize: 13,
+  color: "#6b7280",
+};
+
+const labelStyle: React.CSSProperties = {
+  display: "block",
+  fontSize: 12,
+  fontWeight: 600,
+  color: "#374151",
+  marginBottom: 5,
+};
+
+const inputStyle: React.CSSProperties = {
+  boxSizing: "border-box",
+  width: "100%",
+  padding: "10px 12px",
+  borderRadius: 9,
+  border: "1px solid #d1d5db",
+  fontSize: 14,
+  background: "#ffffff",
+  color: "#111827",
+};
+
+const primaryButtonStyle: React.CSSProperties = {
+  padding: "10px 16px",
+  borderRadius: 9,
+  border: "none",
+  background: "#111827",
+  color: "#ffffff",
+  fontSize: 13,
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
+const metricLabelStyle: React.CSSProperties = {
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: "0.08em",
+  color: "#6b7280",
+};
+
+const metricValueStyle: React.CSSProperties = {
+  fontSize: 26,
+  fontWeight: 800,
+  marginTop: 6,
+  color: "#111827",
+};
+
+const metricSubStyle: React.CSSProperties = {
+  fontSize: 12,
+  color: "#6b7280",
+  marginTop: 4,
+};
