@@ -1,13 +1,8 @@
 "use client";
 
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useState, FormEvent, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import { createSupabaseBrowserClient } from "../../lib/supabase/client";
 
 interface ProfileRow {
   id: string;
@@ -35,6 +30,8 @@ interface ConnectedAccountRow {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const [supabase] = useState(() => createSupabaseBrowserClient());
+
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -57,60 +54,85 @@ export default function DashboardPage() {
   // Connected accounts state
   const [accounts, setAccounts] = useState<ConnectedAccountRow[]>([]);
 
-  useEffect(() => {
-    async function loadDashboard() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+  const refreshLinks = useCallback(
+    async (uid: string) => {
+      const { data } = await supabase
+        .from("affiliate_links")
+        .select("id, title, description, price_note, image_url, affiliate_url, clicks")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false });
+      setLinks((data as AffiliateLinkRow[]) ?? []);
+    },
+    [supabase]
+  );
 
-      if (!user) {
-        router.replace("/login");
+  const refreshAccounts = useCallback(
+    async (uid: string) => {
+      const { data } = await supabase
+        .from("connected_accounts")
+        .select("id, provider, handle, display_name")
+        .eq("user_id", uid);
+      setAccounts((data as ConnectedAccountRow[]) ?? []);
+    },
+    [supabase]
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    async function init() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const currentUser = session?.user ?? null;
+      if (!currentUser) {
+        if (active) router.replace("/login");
         return;
       }
 
-      setUserId(user.id);
-      setUserEmail(user.email ?? null);
+      if (!active) return;
+      setUserId(currentUser.id);
+      setUserEmail(currentUser.email ?? null);
 
       const { data: profileData } = await supabase
         .from("profiles")
         .select("id, username, display_name, bio")
-        .eq("id", user.id)
+        .eq("id", currentUser.id)
         .maybeSingle<ProfileRow>();
+
+      if (!active) return;
 
       if (profileData) {
         setUsername(profileData.username ?? "");
         setDisplayName(profileData.display_name ?? "");
         setBio(profileData.bio ?? "");
       } else {
-        const fallbackHandle = (user.email?.split("@")[0] || "creator")
+        const fallbackHandle = (currentUser.email?.split("@")[0] || "creator")
           .toLowerCase()
           .replace(/[^a-z0-9_]/g, "");
         setUsername(fallbackHandle);
       }
 
-      await Promise.all([refreshLinks(user.id), refreshAccounts(user.id)]);
-      setLoading(false);
+      await Promise.all([refreshLinks(currentUser.id), refreshAccounts(currentUser.id)]);
+      if (active) setLoading(false);
     }
 
-    loadDashboard();
-  }, [router]);
+    init();
 
-  async function refreshLinks(uid: string) {
-    const { data } = await supabase
-      .from("affiliate_links")
-      .select("id, title, description, price_note, image_url, affiliate_url, clicks")
-      .eq("user_id", uid)
-      .order("created_at", { ascending: false });
-    setLinks((data as AffiliateLinkRow[]) ?? []);
-  }
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user && active) {
+        router.replace("/login");
+      }
+    });
 
-  async function refreshAccounts(uid: string) {
-    const { data } = await supabase
-      .from("connected_accounts")
-      .select("id, provider, handle, display_name")
-      .eq("user_id", uid);
-    setAccounts((data as ConnectedAccountRow[]) ?? []);
-  }
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [router, supabase, refreshLinks, refreshAccounts]);
 
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
@@ -244,7 +266,10 @@ export default function DashboardPage() {
             style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
           />
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <button type="submit" style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "#111", color: "#fff", cursor: "pointer" }}>
+            <button
+              type="submit"
+              style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "#111", color: "#fff", cursor: "pointer" }}
+            >
               Save Profile
             </button>
             {profileStatus && <span style={{ fontSize: 14 }}>{profileStatus}</span>}
@@ -277,81 +302,4 @@ export default function DashboardPage() {
       </section>
 
       {/* Add Affiliate Link */}
-      <section style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 20, marginBottom: 28 }}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Add Affiliate Link</h2>
-        <form onSubmit={handleAddLink} style={{ display: "grid", gap: 12 }}>
-          <input
-            placeholder="Product Title *"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <input
-            placeholder="Affiliate URL (https://...) *"
-            value={affiliateUrl}
-            onChange={(e) => setAffiliateUrl(e.target.value)}
-            required
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            <input
-              placeholder="Price Note (e.g. $49)"
-              value={priceNote}
-              onChange={(e) => setPriceNote(e.target.value)}
-              style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-            />
-            <input
-              placeholder="Image URL (optional)"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-            />
-          </div>
-          <input
-            placeholder="Short description (optional)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
-          />
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <button type="submit" style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "#111", color: "#fff", cursor: "pointer" }}>
-              Add Link
-            </button>
-            {linkStatus && <span style={{ fontSize: 14 }}>{linkStatus}</span>}
-          </div>
-        </form>
-      </section>
-
-      {/* Saved Links */}
-      <section style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 20 }}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Your Saved Links ({links.length})</h2>
-        {links.length === 0 ? (
-          <p style={{ color: "#666", fontSize: 14 }}>No affiliate links added yet.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 12 }}>
-            {links.map((item) => (
-              <div
-                key={item.id}
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: 12, border: "1px solid #eee", borderRadius: 8 }}
-              >
-                <div>
-                  <strong>{item.title}</strong>
-                  <div style={{ fontSize: 13, color: "#555" }}>
-                    Clicks: <strong>{item.clicks ?? 0}</strong> · <a href={item.affiliate_url} target="_blank" rel="noopener noreferrer">{item.affiliate_url}</a>
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleDeleteLink(item.id)}
-                  style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #fca5a5", background: "#fef2f2", color: "#b91c1c", cursor: "pointer" }}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </main>
-  );
-}
+      <section style={{ border: "1px solid #e5e7eb", borderRadius: 1
