@@ -36,13 +36,11 @@ export default function DashboardPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
-  // Profile state
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [profileStatus, setProfileStatus] = useState<string | null>(null);
 
-  // Links state
   const [links, setLinks] = useState<AffiliateLinkRow[]>([]);
   const [title, setTitle] = useState("");
   const [affiliateUrl, setAffiliateUrl] = useState("");
@@ -51,7 +49,6 @@ export default function DashboardPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [linkStatus, setLinkStatus] = useState<string | null>(null);
 
-  // Connected accounts state
   const [accounts, setAccounts] = useState<ConnectedAccountRow[]>([]);
 
   const refreshLinks = useCallback(
@@ -203,15 +200,34 @@ export default function DashboardPage() {
   }
 
   if (loading) {
-    return <main style={{ padding: 40, fontFamily: "system-ui" }}>Loading dashboard...</main>;
+    return (
+      <main style={{ padding: 40, fontFamily: "system-ui" }}>
+        Loading dashboard...
+      </main>
+    );
   }
 
   const totalClicks = links.reduce((sum, item) => sum + (item.clicks ?? 0), 0);
   const publicUrl = `https://novaco-alpha.vercel.app/${username}`;
 
   return (
-    <main style={{ maxWidth: 820, margin: "0 auto", padding: "36px 20px", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 28 }}>
+    <main
+      style={{
+        maxWidth: 820,
+        margin: "0 auto",
+        padding: "36px 20px",
+        fontFamily: "system-ui, sans-serif",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 28,
+        }}
+      >
         <div>
           <h1 style={{ margin: 0, fontSize: 28 }}>Creator Dashboard</h1>
           <p style={{ margin: "4px 0 0", color: "#555", fontSize: 14 }}>
@@ -219,27 +235,46 @@ export default function DashboardPage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          {username && (
+          {username ? (
             <a
               href={`/${username}`}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid #d1d5db", textDecoration: "none", color: "#111" }}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 8,
+                border: "1px solid #d1d5db",
+                textDecoration: "none",
+                color: "#111",
+              }}
             >
               View Public Page
             </a>
-          )}
+          ) : null}
           <button
+            type="button"
             onClick={handleSignOut}
-            style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid #d1d5db", background: "#fff", cursor: "pointer" }}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 8,
+              border: "1px solid #d1d5db",
+              background: "#fff",
+              cursor: "pointer",
+            }}
           >
             Sign Out
           </button>
         </div>
       </div>
 
-      {/* Profile Settings */}
-      <section style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 20, marginBottom: 28 }}>
+      <section
+        style={{
+          border: "1px solid #e5e7eb",
+          borderRadius: 12,
+          padding: 20,
+          marginBottom: 28,
+        }}
+      >
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Public Profile</h2>
         <p style={{ fontSize: 13, color: "#555" }}>
           Public URL: <a href={publicUrl}>{publicUrl}</a>
@@ -268,28 +303,50 @@ export default function DashboardPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button
               type="submit"
-              style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "#111", color: "#fff", cursor: "pointer" }}
+              style={{
+                padding: "10px 16px",
+                borderRadius: 8,
+                border: "none",
+                background: "#111",
+                color: "#fff",
+                cursor: "pointer",
+              }}
             >
               Save Profile
             </button>
-            {profileStatus && <span style={{ fontSize: 14 }}>{profileStatus}</span>}
+            {profileStatus ? <span style={{ fontSize: 14 }}>{profileStatus}</span> : null}
           </div>
         </form>
       </section>
 
-      {/* Connected Social Accounts */}
-      <section style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 20, marginBottom: 28 }}>
+      <section
+        style={{
+          border: "1px solid #e5e7eb",
+          borderRadius: 12,
+          padding: 20,
+          marginBottom: 28,
+        }}
+      >
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Connected Accounts</h2>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
           <a
             href="/api/oauth/twitch/start"
-            style={{ padding: "9px 14px", borderRadius: 8, background: "#6441a5", color: "#fff", textDecoration: "none", fontSize: 14 }}
+            style={{
+              padding: "9px 14px",
+              borderRadius: 8,
+              background: "#6441a5",
+              color: "#fff",
+              textDecoration: "none",
+              fontSize: 14,
+            }}
           >
             Connect Twitch
           </a>
         </div>
         {accounts.length === 0 ? (
-          <p style={{ color: "#666", fontSize: 14, margin: 0 }}>No social accounts connected yet.</p>
+          <p style={{ color: "#666", fontSize: 14, margin: 0 }}>
+            No social accounts connected yet.
+          </p>
         ) : (
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             {accounts.map((acc) => (
@@ -301,5 +358,122 @@ export default function DashboardPage() {
         )}
       </section>
 
-      {/* Add Affiliate Link */}
-      <section style={{ border: "1px solid #e5e7eb", borderRadius: 1
+      <section
+        style={{
+          border: "1px solid #e5e7eb",
+          borderRadius: 12,
+          padding: 20,
+          marginBottom: 28,
+        }}
+      >
+        <h2 style={{ marginTop: 0, fontSize: 18 }}>Add Affiliate Link</h2>
+        <form onSubmit={handleAddLink} style={{ display: "grid", gap: 12 }}>
+          <input
+            placeholder="Product Title *"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
+          />
+          <input
+            placeholder="Affiliate URL (https://...) *"
+            value={affiliateUrl}
+            onChange={(e) => setAffiliateUrl(e.target.value)}
+            required
+            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
+          />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <input
+              placeholder="Price Note (e.g. $49)"
+              value={priceNote}
+              onChange={(e) => setPriceNote(e.target.value)}
+              style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
+            />
+            <input
+              placeholder="Image URL (optional)"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
+            />
+          </div>
+          <input
+            placeholder="Short description (optional)"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            style={{ padding: 10, borderRadius: 8, border: "1px solid #ccc" }}
+          />
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button
+              type="submit"
+              style={{
+                padding: "10px 16px",
+                borderRadius: 8,
+                border: "none",
+                background: "#111",
+                color: "#fff",
+                cursor: "pointer",
+              }}
+            >
+              Add Link
+            </button>
+            {linkStatus ? <span style={{ fontSize: 14 }}>{linkStatus}</span> : null}
+          </div>
+        </form>
+      </section>
+
+      <section
+        style={{
+          border: "1px solid #e5e7eb",
+          borderRadius: 12,
+          padding: 20,
+        }}
+      >
+        <h2 style={{ marginTop: 0, fontSize: 18 }}>Your Saved Links ({links.length})</h2>
+        {links.length === 0 ? (
+          <p style={{ color: "#666", fontSize: 14 }}>No affiliate links added yet.</p>
+        ) : (
+          <div style={{ display: "grid", gap: 12 }}>
+            {links.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: 12,
+                  border: "1px solid #eee",
+                  borderRadius: 8,
+                }}
+              >
+                <div>
+                  <strong>{item.title}</strong>
+                  <div style={{ fontSize: 13, color: "#555" }}>
+                    Clicks: <strong>{item.clicks ?? 0}</strong> ·{" "}
+                    <a href={item.affiliate_url} target="_blank" rel="noopener noreferrer">
+                      {item.affiliate_url}
+                    </a>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteLink(item.id)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #fca5a5",
+                    background: "#fef2f2",
+                    color: "#b91c1c",
+                    cursor: "pointer",
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
