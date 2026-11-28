@@ -23,9 +23,13 @@ export default async function PublicCreatorPage({
     .eq("username", cleanUsername)
     .single();
 
-  if (!profile) {
-    notFound();
-  }
+if (!profile) {
+  return (
+    <main style={{ padding: 40, fontFamily: "system-ui" }}>
+      <h1>Route works! No profile found for: {cleanUsername}</h1>
+    </main>
+  );
+}
 
   // 2. Fetch all affiliate links saved by this creator
   const { data: links } = await supabase
