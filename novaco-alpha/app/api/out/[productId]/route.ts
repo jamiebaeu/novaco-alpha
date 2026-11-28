@@ -1,30 +1,34 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "../../../../lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 
-export async function GET(request: Request, { params }: { params: Promise<{ productId: string }> }) {
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ productId: string }> }
+) {
   const { productId } = await params;
-  const supabase = await createSupabaseServerClient();
 
-  const { data: product } = await supabase
-    .from("products")
-    .select("id, affiliate_url, creator_id, status")
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+
+  // 1. Fetch the affiliate item
+  const { data: item, error } = await supabase
+    .from("affiliate_links")
+    .select("id, affiliate_url, clicks")
     .eq("id", productId)
-    .eq("status", "published")
-    .maybeSingle();
+    .single();
 
-  if (!product?.affiliate_url) {
+  if (error || !item?.affiliate_url) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // Record the outbound click before redirecting. The database policy limits
-  // anonymous inserts to this event table; no affiliate destination is accepted
-  // from the browser, preventing an open-redirect parameter.
-  await supabase.from("product_clicks").insert({
-    product_id: product.id,
-    creator_id: product.creator_id,
-    referrer: request.headers.get("referer"),
-    user_agent: request.headers.get("user-agent"),
-  });
+  // 2. Increment the click counter
+  await supabase
+    .from("affiliate_links")
+    .update({ clicks: (item.clicks ?? 0) + 1 })
+    .eq("id", item.id);
 
-  return NextResponse.redirect(product.affiliate_url, 302);
+  // 3. Forward customer to the actual affiliate URL
+  return NextResponse.redirect(item.affiliate_url, { status: 302 });
 }
