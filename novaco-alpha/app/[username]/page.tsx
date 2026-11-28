@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
@@ -17,19 +16,23 @@ export default async function PublicCreatorPage({
   );
 
   // 1. Look up the creator profile by username
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("id, username, display_name, bio")
     .eq("username", cleanUsername)
-    .single();
+    .maybeSingle();
 
-if (!profile) {
-  return (
-    <main style={{ padding: 40, fontFamily: "system-ui" }}>
-      <h1>Route works! No profile found for: {cleanUsername}</h1>
-    </main>
-  );
-}
+  if (profileError || !profile) {
+    return (
+      <main style={{ padding: 40, fontFamily: "system-ui", maxWidth: 640 }}>
+        <h1>Debug Info</h1>
+        <p><strong>Searched username:</strong> "{cleanUsername}"</p>
+        <p><strong>Supabase URL set:</strong> {process.env.NEXT_PUBLIC_SUPABASE_URL ? "Yes" : "No"}</p>
+        <p><strong>Anon Key set:</strong> {process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? "Yes" : "No"}</p>
+        <p><strong>Supabase error:</strong> {profileError ? JSON.stringify(profileError) : "None (0 matching rows returned)"}</p>
+      </main>
+    );
+  }
 
   // 2. Fetch all affiliate links saved by this creator
   const { data: links } = await supabase
