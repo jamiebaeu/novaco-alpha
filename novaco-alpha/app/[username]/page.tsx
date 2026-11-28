@@ -1,66 +1,114 @@
 import { notFound } from "next/navigation";
-import { createSupabaseServerClient } from "../../lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 
-type Product = {
-  id: string;
-  name: string;
-  brand: string | null;
-  description: string | null;
-  image_url: string | null;
-  affiliate_url: string;
-  category: string | null;
-};
+export const dynamic = "force-dynamic";
 
-export default async function CreatorStorefront({ params }: { params: Promise<{ username: string }> }) {
+export default async function PublicCreatorPage({
+  params,
+}: {
+  params: Promise<{ username: string }>;
+}) {
   const { username } = await params;
-  const supabase = await createSupabaseServerClient();
+  const cleanUsername = decodeURIComponent(username).toLowerCase();
 
-  const { data: creator } = await supabase
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+
+  // 1. Look up the creator profile by username
+  const { data: profile } = await supabase
     .from("profiles")
-    .select("id, username, display_name, bio, avatar_url")
-    .eq("username", username.toLowerCase())
-    .maybeSingle();
+    .select("id, username, display_name, bio")
+    .eq("username", cleanUsername)
+    .single();
 
-  if (!creator) notFound();
+  if (!profile) {
+    notFound();
+  }
 
-  const { data: products } = await supabase
-    .from("products")
-    .select("id, name, brand, description, image_url, affiliate_url, category")
-    .eq("creator_id", creator.id)
-    .eq("status", "published")
-    .order("sort_order", { ascending: true })
-    .returns<Product[]>();
+  // 2. Fetch all affiliate links saved by this creator
+  const { data: links } = await supabase
+    .from("affiliate_links")
+    .select("id, title, description, price_note, image_url, affiliate_url")
+    .eq("user_id", profile.id)
+    .order("created_at", { ascending: false });
 
   return (
-    <main style={{ minHeight: "100vh", background: "#f8f7f3", color: "#20211e", padding: "52px 20px" }}>
-      <div style={{ maxWidth: 900, margin: "0 auto" }}>
-        <header style={{ textAlign: "center", marginBottom: 42 }}>
-          <div style={{ fontSize: 12, letterSpacing: 3, fontWeight: 800, marginBottom: 22 }}>NOVACO</div>
-          {creator.avatar_url && <img src={creator.avatar_url} alt="" style={{ width: 88, height: 88, borderRadius: "50%", objectFit: "cover", margin: "0 auto 16px" }} />}
-          <h1 style={{ fontSize: 34, margin: 0 }}>{creator.display_name || creator.username}</h1>
-          {creator.bio && <p style={{ maxWidth: 520, margin: "12px auto 0", color: "#777" }}>{creator.bio}</p>}
-          <p style={{ fontSize: 12, color: "#999", marginTop: 18 }}>CURATED PICKS</p>
-        </header>
+    <main style={{ maxWidth: 680, margin: "0 auto", padding: "48px 20px", fontFamily: "system-ui, sans-serif" }}>
+      <header style={{ textAlign: "center", marginBottom: 36 }}>
+        <div
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: "50%",
+            background: "#111",
+            color: "#fff",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 24,
+            fontWeight: 700,
+            marginBottom: 12,
+          }}
+        >
+          {(profile.display_name || profile.username)[0].toUpperCase()}
+        </div>
+        <h1 style={{ fontSize: 26, fontWeight: 700, margin: "0 0 6px" }}>
+          {profile.display_name || `@${profile.username}`}
+        </h1>
+        <p style={{ color: "#666", margin: "0 0 8px", fontSize: 14 }}>@{profile.username}</p>
+        {profile.bio && <p style={{ color: "#333", maxWidth: 480, margin: "0 auto" }}>{profile.bio}</p>}
+      </header>
 
-        {products?.length ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 20 }}>
-            {products.map(product => (
-              <article key={product.id} style={{ background: "white", border: "1px solid #ecebe5", borderRadius: 16, overflow: "hidden" }}>
-                {product.image_url ? <img src={product.image_url} alt={product.name} style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", display: "block" }} /> : <div style={{ aspectRatio: "1 / 1", background: "#eeeee8", display: "grid", placeItems: "center", color: "#999" }}>Product image</div>}
-                <div style={{ padding: 17 }}>
-                  {product.brand && <div style={{ fontSize: 11, color: "#8a8a80", textTransform: "uppercase", letterSpacing: 1 }}>{product.brand}</div>}
-                  <h2 style={{ fontSize: 16, margin: "7px 0" }}>{product.name}</h2>
-                  {product.description && <p style={{ color: "#777", fontSize: 13, lineHeight: 1.5 }}>{product.description}</p>}
-                  <a href={`/api/out/${product.id}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", background: "#20231f", color: "white", borderRadius: 9, padding: 12, marginTop: 15, textDecoration: "none", fontSize: 13, fontWeight: 650 }}>View product ↗</a>
-                </div>
-              </article>
-            ))}
-          </div>
+      <section style={{ display: "grid", gap: 16 }}>
+        {!links || links.length === 0 ? (
+          <p style={{ textAlign: "center", color: "#777" }}>
+            No affiliate links published yet.
+          </p>
         ) : (
-          <div style={{ textAlign: "center", padding: 55, border: "1px dashed #d7d6cf", borderRadius: 16, color: "#777" }}>This creator hasn’t published any products yet.</div>
+          links.map((item) => (
+            <a
+              key={item.id}
+              href={`/api/out/${item.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 16,
+                padding: 16,
+                borderRadius: 12,
+                border: "1px solid #e5e7eb",
+                textDecoration: "none",
+                color: "inherit",
+                background: "#fff",
+              }}
+            >
+              {item.image_url && (
+                <img
+                  src={item.image_url}
+                  alt={item.title}
+                  style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 8, flexShrink: 0 }}
+                />
+              )}
+              <div style={{ flex: 1 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <strong style={{ fontSize: 16 }}>{item.title}</strong>
+                  {item.price_note && (
+                    <span style={{ fontSize: 13, fontWeight: 600, color: "#111", background: "#f3f4f6", padding: "3px 8px", borderRadius: 6 }}>
+                      {item.price_note}
+                    </span>
+                  )}
+                </div>
+                {item.description && (
+                  <p style={{ margin: "6px 0 0", fontSize: 14, color: "#555" }}>{item.description}</p>
+                )}
+              </div>
+            </a>
+          ))
         )}
-        <footer style={{ textAlign: "center", color: "#aaa", fontSize: 11, marginTop: 60 }}>Powered by NOVACO</footer>
-      </div>
+      </section>
     </main>
   );
 }
