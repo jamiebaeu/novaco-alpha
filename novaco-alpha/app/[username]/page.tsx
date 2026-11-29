@@ -1,12 +1,14 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicCreatorPage({
-  params,
-}: {
+interface PageProps {
   params: Promise<{ username: string }>;
-}) {
+}
+
+export default async function CreatorStorefrontPage({ params }: PageProps) {
   const { username } = await params;
   const cleanUsername = decodeURIComponent(username).toLowerCase();
 
@@ -15,107 +17,252 @@ export default async function PublicCreatorPage({
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
-  // 1. Look up the creator profile by username
-  const { data: profile, error: profileError } = await supabase
+  const { data: profile } = await supabase
     .from("profiles")
     .select("id, username, display_name, bio")
     .eq("username", cleanUsername)
     .maybeSingle();
 
-  if (profileError || !profile) {
-    return (
-      <main style={{ padding: 40, fontFamily: "system-ui", maxWidth: 640 }}>
-        <h1>Debug Info</h1>
-        <p><strong>Searched username:</strong> "{cleanUsername}"</p>
-        <p><strong>Supabase URL set:</strong> {process.env.NEXT_PUBLIC_SUPABASE_URL ? "Yes" : "No"}</p>
-        <p><strong>Anon Key set:</strong> {process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? "Yes" : "No"}</p>
-        <p><strong>Supabase error:</strong> {profileError ? JSON.stringify(profileError) : "None (0 matching rows returned)"}</p>
-      </main>
-    );
+  if (!profile) {
+    notFound();
   }
 
-  // 2. Fetch all affiliate links saved by this creator
-  const { data: links } = await supabase
-    .from("affiliate_links")
-    .select("id, title, description, price_note, image_url, affiliate_url")
-    .eq("user_id", profile.id)
-    .order("created_at", { ascending: false });
+  const [{ data: links }, { data: accounts }] = await Promise.all([
+    supabase
+      .from("affiliate_links")
+      .select("id, title, description, price_note, image_url, affiliate_url")
+      .eq("user_id", profile.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("connected_accounts")
+      .select("id, provider, handle, display_name")
+      .eq("user_id", profile.id),
+  ]);
+
+  const items = links ?? [];
+  const connected = accounts ?? [];
 
   return (
-    <main style={{ maxWidth: 680, margin: "0 auto", padding: "48px 20px", fontFamily: "system-ui, sans-serif" }}>
-      <header style={{ textAlign: "center", marginBottom: 36 }}>
-        <div
+    <main
+      style={{
+        minHeight: "100vh",
+        background: "#f6f6f2",
+        color: "#111827",
+        fontFamily: "system-ui, -apple-system, sans-serif",
+        padding: "32px 20px 80px",
+      }}
+    >
+      <div style={{ maxWidth: 680, margin: "0 auto" }}>
+        {/* Top Bar */}
+        <header
           style={{
-            width: 64,
-            height: 64,
-            borderRadius: "50%",
-            background: "#111",
-            color: "#fff",
-            display: "inline-flex",
+            display: "flex",
+            justifyContent: "space-between",
             alignItems: "center",
-            justifyContent: "center",
-            fontSize: 24,
-            fontWeight: 700,
-            marginBottom: 12,
+            marginBottom: 36,
           }}
         >
-          {(profile.display_name || profile.username)[0].toUpperCase()}
-        </div>
-        <h1 style={{ fontSize: 26, fontWeight: 700, margin: "0 0 6px" }}>
-          {profile.display_name || `@${profile.username}`}
-        </h1>
-        <p style={{ color: "#666", margin: "0 0 8px", fontSize: 14 }}>@{profile.username}</p>
-        {profile.bio && <p style={{ color: "#333", maxWidth: 480, margin: "0 auto" }}>{profile.bio}</p>}
-      </header>
+          <Link
+            href="/"
+            style={{
+              fontSize: 13,
+              fontWeight: 800,
+              letterSpacing: "0.2em",
+              color: "#6b7280",
+              textDecoration: "none",
+            }}
+          >
+            NOVACO
+          </Link>
+          <Link
+            href="/login?mode=signup"
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "#374151",
+              textDecoration: "none",
+              padding: "6px 12px",
+              borderRadius: 999,
+              border: "1px solid #d1d5db",
+              background: "#ffffff",
+            }}
+          >
+            Create your page
+          </Link>
+        </header>
 
-      <section style={{ display: "grid", gap: 16 }}>
-        {!links || links.length === 0 ? (
-          <p style={{ textAlign: "center", color: "#777" }}>
-            No affiliate links published yet.
-          </p>
-        ) : (
-          links.map((item) => (
-            <a
-              key={item.id}
-              href={`/api/out/${item.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
+        {/* Creator Header: Username as Account Name + Visible Bio */}
+        <section
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e6e6e0",
+            borderRadius: 20,
+            padding: 28,
+            marginBottom: 24,
+            boxShadow: "0 6px 24px rgba(17, 24, 39, 0.03)",
+          }}
+        >
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 16,
+              background: "#111827",
+              color: "#ffffff",
+              display: "grid",
+              placeItems: "center",
+              fontSize: 22,
+              fontWeight: 800,
+              marginBottom: 16,
+              textTransform: "uppercase",
+            }}
+          >
+            {profile.username.slice(0, 1)}
+          </div>
+
+          <h1
+            style={{
+              margin: 0,
+              fontSize: 28,
+              fontWeight: 800,
+              letterSpacing: "-0.02em",
+              color: "#111827",
+            }}
+          >
+            @{profile.username}
+          </h1>
+
+          {profile.bio ? (
+            <p
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 16,
-                padding: 16,
-                borderRadius: 12,
-                border: "1px solid #e5e7eb",
-                textDecoration: "none",
-                color: "inherit",
-                background: "#fff",
+                margin: "10px 0 0",
+                fontSize: 15,
+                lineHeight: 1.6,
+                color: "#4b5563",
+                whiteSpace: "pre-line",
               }}
             >
-              {item.image_url && (
-                <img
-                  src={item.image_url}
-                  alt={item.title}
-                  style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 8, flexShrink: 0 }}
-                />
-              )}
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <strong style={{ fontSize: 16 }}>{item.title}</strong>
-                  {item.price_note && (
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "#111", background: "#f3f4f6", padding: "3px 8px", borderRadius: 6 }}>
-                      {item.price_note}
-                    </span>
-                  )}
+              {profile.bio}
+            </p>
+          ) : null}
+
+          {connected.length > 0 ? (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
+              {connected.map((acc) => (
+                <span
+                  key={acc.id}
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    padding: "5px 10px",
+                    borderRadius: 999,
+                    background: "#f3f4f6",
+                    color: "#374151",
+                    textTransform: "capitalize",
+                  }}
+                >
+                  {acc.provider}: @{acc.handle || acc.display_name || profile.username}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        {/* Product / Affiliate Links */}
+        <section style={{ display: "grid", gap: 14 }}>
+          {items.length === 0 ? (
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e6e6e0",
+                borderRadius: 16,
+                padding: 28,
+                textAlign: "center",
+                color: "#6b7280",
+                fontSize: 14,
+              }}
+            >
+              No recommendations posted yet.
+            </div>
+          ) : (
+            items.map((item) => (
+              <a
+                key={item.id}
+                href={`/api/out/${item.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                  background: "#ffffff",
+                  border: "1px solid #e6e6e0",
+                  borderRadius: 16,
+                  padding: 16,
+                  textDecoration: "none",
+                  color: "#111827",
+                  boxShadow: "0 4px 16px rgba(17, 24, 39, 0.03)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+                  {item.image_url ? (
+                    <img
+                      src={item.image_url}
+                      alt={item.title}
+                      style={{
+                        width: 60,
+                        height: 60,
+                        borderRadius: 12,
+                        objectFit: "cover",
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : null}
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span style={{ fontWeight: 700, fontSize: 16 }}>{item.title}</span>
+                      {item.price_note ? (
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 700,
+                            padding: "2px 8px",
+                            borderRadius: 6,
+                            background: "#f3f4f6",
+                            color: "#111827",
+                          }}
+                        >
+                          {item.price_note}
+                        </span>
+                      ) : null}
+                    </div>
+                    {item.description ? (
+                      <p style={{ margin: "4px 0 0", fontSize: 13, color: "#4b5563", lineHeight: 1.45 }}>
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
-                {item.description && (
-                  <p style={{ margin: "6px 0 0", fontSize: 14, color: "#555" }}>{item.description}</p>
-                )}
-              </div>
-            </a>
-          ))
-        )}
-      </section>
+
+                <span
+                  style={{
+                    flexShrink: 0,
+                    padding: "9px 14px",
+                    borderRadius: 10,
+                    background: "#111827",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  View
+                </span>
+              </a>
+            ))
+          )}
+        </section>
+      </div>
     </main>
   );
 }
