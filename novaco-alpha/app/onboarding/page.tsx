@@ -11,7 +11,6 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -34,7 +33,7 @@ export default function OnboardingPage() {
 
       const { data: existing } = await supabase
         .from("profiles")
-        .select("username, display_name, bio")
+        .select("username, bio")
         .eq("id", session.user.id)
         .maybeSingle();
 
@@ -42,7 +41,6 @@ export default function OnboardingPage() {
 
       if (existing) {
         setUsername(existing.username ?? "");
-        setDisplayName(existing.display_name ?? "");
         setBio(existing.bio ?? "");
       } else {
         const suggested = (session.user.email?.split("@")[0] || "")
@@ -71,14 +69,13 @@ export default function OnboardingPage() {
       .replace(/[^a-z0-9_-]/g, "");
 
     if (cleanedHandle.length < 2) {
-      setStatus("Choose a handle with at least 2 characters (letters, numbers, _ or -).");
+      setStatus("Choose a username with at least 2 characters (letters, numbers, _ or -).");
       return;
     }
 
     setSaving(true);
     setStatus(null);
 
-    // Check if another user already owns this username
     const { data: conflict } = await supabase
       .from("profiles")
       .select("id")
@@ -88,7 +85,7 @@ export default function OnboardingPage() {
 
     if (conflict) {
       setSaving(false);
-      setStatus(`@${cleanedHandle} is already taken. Try another handle.`);
+      setStatus(`@${cleanedHandle} is already taken. Try another username.`);
       return;
     }
 
@@ -96,7 +93,7 @@ export default function OnboardingPage() {
       {
         id: userId,
         username: cleanedHandle,
-        display_name: displayName.trim() || cleanedHandle,
+        display_name: cleanedHandle,
         bio: bio.trim() || null,
       },
       { onConflict: "id" }
@@ -131,7 +128,7 @@ export default function OnboardingPage() {
   }
 
   const previewHandle =
-    username.trim().toLowerCase().replace(/^@/, "").replace(/[^a-z0-9_-]/g, "") || "your-handle";
+    username.trim().toLowerCase().replace(/^@/, "").replace(/[^a-z0-9_-]/g, "") || "your-username";
 
   return (
     <main
@@ -148,7 +145,7 @@ export default function OnboardingPage() {
         onSubmit={handleSubmit}
         style={{
           width: "100%",
-          maxWidth: 460,
+          maxWidth: 440,
           background: "#ffffff",
           border: "1px solid #e6e6e0",
           borderRadius: 20,
@@ -169,33 +166,22 @@ export default function OnboardingPage() {
         </div>
 
         <h1 style={{ fontSize: 28, margin: "0 0 8px", color: "#111827" }}>
-          Claim your @username
+          Create your username
         </h1>
         <p style={{ color: "#6b7280", margin: "0 0 24px", fontSize: 14, lineHeight: 1.5 }}>
-          Your storefront will live at{" "}
+          Your storefront URL will be{" "}
           <strong style={{ color: "#111827" }}>novaco-alpha.vercel.app/{previewHandle}</strong>.
         </p>
 
         <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 7, color: "#374151" }}>
-          @Username / Handle *
+          Username *
         </label>
         <input
           required
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="yourhandle"
-          style={field}
-        />
-
-        <label style={{ display: "block", fontSize: 13, fontWeight: 600, margin: "16px 0 7px", color: "#374151" }}>
-          Display Name (optional)
-        </label>
-        <input
-          type="text"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="How your name appears on your page"
+          placeholder="yourname"
           style={field}
         />
 
@@ -232,7 +218,7 @@ export default function OnboardingPage() {
             cursor: "pointer",
           }}
         >
-          {saving ? "Saving handle…" : "Finish & Go to Dashboard"}
+          {saving ? "Saving…" : "Create Storefront"}
         </button>
       </form>
     </main>
