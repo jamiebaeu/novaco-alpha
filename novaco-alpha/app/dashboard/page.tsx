@@ -2,6 +2,7 @@
 
 import { useEffect, useState, FormEvent, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createSupabaseBrowserClient } from "../../lib/supabase/client";
 
 interface ProfileRow {
@@ -123,7 +124,7 @@ export default function DashboardPage() {
 
       const currentUser = session?.user ?? null;
       if (!currentUser) {
-        if (active) router.replace("/login");
+        if (active) router.replace("/login?mode=login");
         return;
       }
 
@@ -160,7 +161,7 @@ export default function DashboardPage() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session?.user && active) {
-        router.replace("/login");
+        router.replace("/login?mode=login");
       }
     });
 
@@ -185,7 +186,7 @@ export default function DashboardPage() {
       {
         id: userId,
         username: cleanedUsername,
-        display_name: displayName.trim() || null,
+        display_name: displayName.trim() || cleanedUsername,
         bio: bio.trim() || null,
       },
       { onConflict: "id" }
@@ -235,7 +236,7 @@ export default function DashboardPage() {
 
   async function handleSignOut() {
     await supabase.auth.signOut();
-    router.replace("/login");
+    router.replace("/login?mode=login");
   }
 
   function handleCopyPublicUrl() {
@@ -300,7 +301,7 @@ export default function DashboardPage() {
               NOVACO STUDIO
             </div>
             <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>
-              {displayName || `@${username || "creator"}`}
+              @{username || "creator"}
             </h1>
             <p style={{ margin: "6px 0 0", fontSize: 14, color: "#6b7280" }}>
               {userEmail}
@@ -342,6 +343,21 @@ export default function DashboardPage() {
                 Open Public Page
               </a>
             ) : null}
+            <Link
+              href="/settings"
+              style={{
+                padding: "10px 14px",
+                borderRadius: 10,
+                border: "1px solid #d1d5db",
+                background: "#ffffff",
+                color: "#111827",
+                textDecoration: "none",
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              Settings
+            </Link>
             <button
               type="button"
               onClick={handleSignOut}
@@ -413,15 +429,6 @@ export default function DashboardPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   required
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Display Name</label>
-                <input
-                  placeholder="Your creator name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
                   style={inputStyle}
                 />
               </div>
