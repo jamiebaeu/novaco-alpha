@@ -253,7 +253,7 @@ export default function DashboardPage() {
           minHeight: "100vh",
           display: "grid",
           placeItems: "center",
-          background: "#f6f6f2",
+          background: "#f7f7f5",
           fontFamily: "system-ui, -apple-system, sans-serif",
           color: "#4b5563",
         }}
@@ -273,10 +273,10 @@ export default function DashboardPage() {
         background: "#f6f6f2",
         color: "#111827",
         fontFamily: "system-ui, -apple-system, sans-serif",
-        padding: "36px 20px 64px",
+        padding: "32px 24px 64px",
       }}
     >
-      <div style={{ maxWidth: 980, margin: "0 auto" }}>
+      <div style={{ maxWidth: 1180, margin: "0 auto" }}>
         {/* Top Header */}
         <header
           style={{
@@ -300,7 +300,7 @@ export default function DashboardPage() {
             >
               NOVACO STUDIO
             </div>
-            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>
+            <h1 style={{ margin: 0, fontSize: 32, fontWeight: 800, letterSpacing: "-0.02em" }}>
               @{username || "creator"}
             </h1>
             <p style={{ margin: "6px 0 0", fontSize: 14, color: "#6b7280" }}>
@@ -377,6 +377,14 @@ export default function DashboardPage() {
           </div>
         </header>
 
+        {!accounts.length ? (
+          <section style={{...cardStyle,marginBottom:20,border:"1px solid #dce6f2",background:"#f1f6fc"}}>
+            <div style={{fontWeight:700,fontSize:16,color:"#172b4d",marginBottom:5}}>Connect your social accounts</div>
+            <p style={{margin:"0 0 12px",fontSize:13,color:"#64748b"}}>Social audience and performance analytics will appear here once you connect an account. We won't display placeholder metrics.</p>
+            <Link href="/settings" style={{display:"inline-block",padding:"10px 14px",borderRadius:9,background:"#397fdb",color:"#fff",textDecoration:"none",fontWeight:650,fontSize:13}}>Link accounts in Settings</Link>
+          </section>
+        ) : null}
+
         {/* Live Metrics Row */}
         <section
           style={{
@@ -412,45 +420,16 @@ export default function DashboardPage() {
             marginBottom: 24,
           }}
         >
-          {/* Profile Card */}
-          <section style={cardStyle}>
-            <h2 style={sectionTitleStyle}>Creator Profile</h2>
-            <p style={sectionHintStyle}>
-              Public page:{" "}
-              <a href={publicUrl} style={{ color: "#111827", fontWeight: 600 }}>
-                {publicUrl}
-              </a>
-            </p>
-            <form onSubmit={handleSaveProfile} style={{ display: "grid", gap: 12 }}>
-              <div>
-                <label style={labelStyle}>Handle</label>
-                <input
-                  placeholder="jamiebaeu"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Bio</label>
-                <textarea
-                  placeholder="What you create, review, or recommend..."
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  rows={3}
-                  style={{ ...inputStyle, resize: "vertical" }}
-                />
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4 }}>
-                <button type="submit" style={primaryButtonStyle}>
-                  Save Profile
-                </button>
-                {profileStatus ? (
-                  <span style={{ fontSize: 13, color: "#374151" }}>{profileStatus}</span>
-                ) : null}
-              </div>
-            </form>
+          {/* Creator profile summary — edits live in Settings */}
+          <section style={{ ...cardStyle, background: "linear-gradient(135deg,#172b4d,#264a76)", color: "#fff" }}>
+            <h2 style={{ ...sectionTitleStyle, color: "#fff" }}>Your creator page</h2>
+            <p style={{ ...sectionHintStyle, color: "rgba(255,255,255,.72)" }}>Your public Novaco storefront is ready to share.</p>
+            <div style={{fontSize:24,fontWeight:750,marginBottom:8}}>@{username || "creator"}</div>
+            <div style={{fontSize:13,color:"rgba(255,255,255,.75)",marginBottom:18}}>{displayName || "Creator"}{bio ? " · "+bio : ""}</div>
+            <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+              <a href={publicUrl} target="_blank" rel="noopener noreferrer" style={{padding:"10px 14px",borderRadius:10,background:"#fff",color:"#172b4d",fontWeight:650,fontSize:13,textDecoration:"none"}}>View storefront ↗</a>
+              <Link href="/settings" style={{padding:"10px 14px",borderRadius:10,border:"1px solid rgba(255,255,255,.3)",color:"#fff",fontWeight:600,fontSize:13,textDecoration:"none"}}>Edit profile in Settings</Link>
+            </div>
           </section>
 
           {/* Add Affiliate Link Card */}
