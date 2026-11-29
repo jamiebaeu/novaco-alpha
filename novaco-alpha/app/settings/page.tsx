@@ -13,20 +13,10 @@ export default function SettingsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string>("");
 
-  // Profile fields
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [profileStatus, setProfileStatus] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
-
-  // Password & verification fields
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [verificationCode, setVerificationCode] = useState("");
-  const [passwordStatus, setPasswordStatus] = useState<string | null>(null);
-  const [verifyStatus, setVerifyStatus] = useState<string | null>(null);
-  const [updatingPassword, setUpdatingPassword] = useState(false);
-  const [sendingVerify, setSendingVerify] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -118,65 +108,6 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleSendVerificationEmail() {
-    if (!userEmail) return;
-    setSendingVerify(true);
-    setVerifyStatus(null);
-
-    // Sends a verification/reset link to the creator's email pointing back to /settings
-    const { error } = await supabase.auth.resetPasswordForEmail(userEmail, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
-    });
-
-    setSendingVerify(false);
-
-    if (error) {
-      setVerifyStatus(`Error: ${error.message}`);
-    } else {
-      setVerifyStatus(`Verification link sent to ${userEmail}. Check your inbox.`);
-    }
-  }
-
-  async function handleUpdatePassword(e: FormEvent) {
-    e.preventDefault();
-    setPasswordStatus(null);
-
-    if (newPassword.length < 8) {
-      setPasswordStatus("New password must be at least 8 characters.");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setPasswordStatus("New password and confirmation do not match.");
-      return;
-    }
-
-    setUpdatingPassword(true);
-
-    const payload: { password: string; nonce?: string } = {
-      password: newPassword,
-    };
-    if (verificationCode.trim()) {
-      payload.nonce = verificationCode.trim();
-    }
-
-    const { error } = await supabase.auth.updateUser(payload);
-
-    setUpdatingPassword(false);
-
-    if (error) {
-      setPasswordStatus(
-        `${error.message} (Tip: click "Send Verification Email" first if your session needs re-verification.)`
-      );
-      return;
-    }
-
-    setNewPassword("");
-    setConfirmPassword("");
-    setVerificationCode("");
-    setPasswordStatus("Password updated successfully.");
-  }
-
   if (loading) {
     return (
       <main
@@ -205,7 +136,6 @@ export default function SettingsPage() {
       }}
     >
       <div style={{ maxWidth: 680, margin: "0 auto" }}>
-        {/* Header */}
         <header
           style={{
             display: "flex",
@@ -247,7 +177,7 @@ export default function SettingsPage() {
           </Link>
         </header>
 
-        {/* Section 1: Username & Bio */}
+        {/* Public Profile & Handle */}
         <section style={{ ...cardStyle, marginBottom: 24 }}>
           <h2 style={sectionTitleStyle}>Public Profile &amp; Handle</h2>
           <p style={sectionHintStyle}>
@@ -290,100 +220,39 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        {/* Section 2: Security & Password Change */}
+        {/* Password Card with Change Password Button */}
         <section style={cardStyle}>
-          <h2 style={sectionTitleStyle}>Password &amp; Email Verification</h2>
-          <p style={sectionHintStyle}>
-            Signed in as <strong>{userEmail}</strong>. Send a verification email link first or confirm your new password below.
-          </p>
-
           <div
             style={{
-              padding: 14,
-              borderRadius: 12,
-              background: "#fafaf8",
-              border: "1px solid #e5e7eb",
-              marginBottom: 18,
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
               flexWrap: "wrap",
-              gap: 10,
+              gap: 16,
             }}
           >
-            <div style={{ fontSize: 13, color: "#4b5563" }}>
-              Verify ownership via email before updating your password:
+            <div>
+              <h2 style={sectionTitleStyle}>Password</h2>
+              <p style={{ margin: 0, fontSize: 13, color: "#6b7280" }}>
+                Linked account: <strong>{userEmail}</strong>. You will verify via email link after choosing a new password.
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={handleSendVerificationEmail}
-              disabled={sendingVerify}
+
+            <Link
+              href="/settings/password"
               style={{
-                padding: "8px 14px",
-                borderRadius: 9,
-                border: "1px solid #d1d5db",
-                background: "#ffffff",
-                color: "#111827",
+                padding: "11px 18px",
+                borderRadius: 10,
+                background: "#111827",
+                color: "#ffffff",
+                textDecoration: "none",
                 fontSize: 13,
                 fontWeight: 600,
-                cursor: "pointer",
               }}
             >
-              {sendingVerify ? "Sending…" : "Send Verification Link"}
-            </button>
+              Change Password
+            </Link>
           </div>
-
-          {verifyStatus ? (
-            <p style={{ fontSize: 13, color: "#166534", margin: "0 0 16px" }}>{verifyStatus}</p>
-          ) : null}
-
-          <form onSubmit={handleUpdatePassword} style={{ display: "grid", gap: 14 }}>
-            <div>
-              <label style={labelStyle}>New Password *</label>
-              <input
-                required
-                minLength={8}
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="At least 8 characters"
-                style={inputStyle}
-              />
-            </div>
-
-            <div>
-              <label style={labelStyle}>Confirm New Password *</label>
-              <input
-                required
-                minLength={8}
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your new password"
-                style={inputStyle}
-              />
-            </div>
-
-            <div>
-              <label style={labelStyle}>Verification Code (optional, if emailed a 6-digit code)</label>
-              <input
-                type="text"
-                value={verificationCode}
-                onChange={(e) => setVerificationCode(e.target.value)}
-                placeholder="Enter code if required"
-                style={inputStyle}
-              />
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <button type="submit" disabled={updatingPassword} style={primaryButtonStyle}>
-                {updatingPassword ? "Updating…" : "Update Password"}
-              </button>
-              {passwordStatus ? (
-                <span style={{ fontSize: 13, color: "#374151" }}>{passwordStatus}</span>
-              ) : null}
-            </div>
-          </form>
         </section>
       </div>
     </main>
