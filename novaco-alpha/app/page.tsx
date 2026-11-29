@@ -10,7 +10,11 @@ export default function HomePage() {
 
   function handleFindCreator(e: FormEvent) {
     e.preventDefault();
-    const cleaned = handle.trim().toLowerCase().replace(/^@/, "").replace(/[^a-z0-9_-]/g, "");
+    const cleaned = handle
+      .trim()
+      .toLowerCase()
+      .replace(/^@/, "")
+      .replace(/[^a-z0-9_-]/g, "");
     if (!cleaned) return;
     router.push(`/${cleaned}`);
   }
@@ -26,7 +30,7 @@ export default function HomePage() {
         flexDirection: "column",
       }}
     >
-      {/* Top Bar */}
+      {/* Top Bar: Brand + What is NOVACO? + Log In */}
       <header
         style={{
           maxWidth: 1040,
@@ -39,12 +43,24 @@ export default function HomePage() {
           boxSizing: "border-box",
         }}
       >
-        <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: "0.2em" }}>NOVACO</div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <Link
+          href="/"
+          style={{
+            fontSize: 15,
+            fontWeight: 800,
+            letterSpacing: "0.2em",
+            color: "#111827",
+            textDecoration: "none",
+          }}
+        >
+          NOVACO
+        </Link>
+
+        <nav style={{ display: "flex", gap: 14, alignItems: "center" }}>
           <Link
-            href="/login"
+            href="/about"
             style={{
-              padding: "9px 16px",
+              padding: "9px 14px",
               borderRadius: 10,
               fontSize: 13,
               fontWeight: 600,
@@ -52,23 +68,24 @@ export default function HomePage() {
               textDecoration: "none",
             }}
           >
-            Creator Sign In
+            What is NOVACO?
           </Link>
           <Link
-            href="/dashboard"
+            href="/login?mode=login"
             style={{
               padding: "9px 16px",
               borderRadius: 10,
-              background: "#111827",
-              color: "#ffffff",
+              background: "#ffffff",
+              border: "1px solid #d1d5db",
+              color: "#111827",
               fontSize: 13,
               fontWeight: 600,
               textDecoration: "none",
             }}
           >
-            Dashboard
+            Log In
           </Link>
-        </div>
+        </nav>
       </header>
 
       {/* Hero Section */}
@@ -125,10 +142,18 @@ export default function HomePage() {
           Build your public product page in minutes, track every click, and share a single link across Twitch, YouTube, TikTok, and Instagram.
         </p>
 
-        {/* Primary Creator Actions */}
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginBottom: 44 }}>
+        {/* Distinct Primary & Secondary Actions */}
+        <div
+          style={{
+            display: "flex",
+            gap: 12,
+            flexWrap: "wrap",
+            justifyContent: "center",
+            marginBottom: 44,
+          }}
+        >
           <Link
-            href="/login"
+            href="/login?mode=signup"
             style={{
               padding: "14px 24px",
               borderRadius: 12,
@@ -139,7 +164,7 @@ export default function HomePage() {
               fontSize: 15,
             }}
           >
-            Start Your Storefront
+            Sign Up Free
           </Link>
           <Link
             href="/dashboard"
@@ -158,7 +183,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        {/* Visitor Lookup (No Login Needed) */}
+        {/* Open Visitor Lookup (No Login Needed) */}
         <form
           onSubmit={handleFindCreator}
           style={{
