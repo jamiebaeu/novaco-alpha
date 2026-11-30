@@ -27,7 +27,7 @@ export default async function CreatorStorefrontPage({ params }: PageProps) {
 
   const [{ data: links }, { data: accounts }] = await Promise.all([
     supabase.from("affiliate_links")
-      .select("id, title, description, price_note, image_url, affiliate_url")
+      .select("id, title, description, price_note, affiliate_url")
       .eq("user_id", profile.id)
       .order("created_at", { ascending: false }),
     supabase.from("connected_accounts")
@@ -66,8 +66,7 @@ export default async function CreatorStorefrontPage({ params }: PageProps) {
         ) : (
           <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {items.map((item) => (
-              <a key={item.id} href={`/api/out/${item.id}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", flexDirection: "row", alignItems: "stretch", overflow: "hidden", background: "#fff", border: "1px solid #e9e8e2", borderRadius: 20, textDecoration: "none", color: "#181a20", boxShadow: "0 5px 22px rgba(20,24,32,0.035)" }}>
-                <div style={{ width: "min(32%,190px)", minWidth: 110, background: "#f0f0ec", flexShrink: 0, minHeight: 140, display: "grid", placeItems: "center", overflow: "hidden" }}>{item.image_url ? <img src={item.image_url} alt={item.title} style={{ width: "100%", height: "100%", minHeight: 140, objectFit: "cover", display: "block" }} /> : <span style={{ color: "#a2a5ac", fontSize: 30 }}>✦</span>}</div>
+              <a key={item.id} href={item.affiliate_url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", overflow: "hidden", background: "#fff", border: "1px solid #e9e8e2", borderRadius: 20, textDecoration: "none", color: "#181a20", boxShadow: "0 5px 22px rgba(20,24,32,0.035)" }}>
                 <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><h3 style={{ margin: 0, fontSize: 17, lineHeight: 1.4, fontWeight: 800, letterSpacing: "-0.02em" }}>{item.title}</h3>{item.price_note ? <span style={{ flexShrink: 0, background: "#f4f4f1", border: "1px solid #eaeae5", color: "#4d525c", padding: "5px 9px", borderRadius: 8, fontSize: 11, fontWeight: 750 }}>{item.price_note}</span> : null}</div>
                   {item.description ? <p style={{ margin: "9px 0 18px", color: "#686d76", fontSize: 13, lineHeight: 1.65 }}>{item.description}</p> : null}
