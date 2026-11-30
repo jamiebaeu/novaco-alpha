@@ -115,7 +115,7 @@ export default function HomePage() {
             marginBottom: 20,
           }}
         >
-          Creator Storefronts &amp; Affiliate Links
+          AI-Powered Creator Product Intelligence
         </div>
 
         <h1
@@ -127,7 +127,7 @@ export default function HomePage() {
             margin: "0 0 16px",
           }}
         >
-          One clean storefront for everything you recommend.
+          Know your audience. Find what they’ll buy.
         </h1>
 
         <p
@@ -139,7 +139,7 @@ export default function HomePage() {
             margin: "0 0 32px",
           }}
         >
-          Build your public product page in minutes, track every click, and share a single link across Twitch, YouTube, TikTok, and Instagram.
+          Novaco analyzes your audience and emerging trends to uncover products they’re most likely to want — helping you choose what to promote and turn recommendations into revenue.
         </p>
 
         {/* Distinct Primary & Secondary Actions */}
