@@ -30,7 +30,7 @@ export async function GET(
     destination = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
     if (!["http:", "https:"].includes(destination.protocol)) throw new Error("Unsupported URL protocol");
   } catch {
-    return NextResponse.redirect(new URL("/", request.url));
+    return new NextResponse("Invalid affiliate destination URL.", { status: 400 });
   }
 
   // 2. Increment the click counter
