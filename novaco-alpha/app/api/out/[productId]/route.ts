@@ -20,7 +20,7 @@ export async function GET(
     .single();
 
   if (error || !item?.affiliate_url) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return new NextResponse("This affiliate link could not be found or is unavailable. Please check the link in the creator’s Novaco library.", { status: 404 });
   }
 
   // Normalize destinations, including domains entered without a protocol.
