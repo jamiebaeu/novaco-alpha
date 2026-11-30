@@ -27,7 +27,7 @@ export async function GET(
   let destination: URL;
   try {
     const rawUrl = item.affiliate_url.trim();
-    destination = new URL(/^https?:\\/\\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
+    destination = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
     if (!["http:", "https:"].includes(destination.protocol)) throw new Error("Unsupported URL protocol");
   } catch {
     return NextResponse.redirect(new URL("/", request.url));
