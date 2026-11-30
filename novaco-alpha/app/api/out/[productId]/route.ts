@@ -23,6 +23,16 @@ export async function GET(
     return NextResponse.redirect(new URL("/", request.url));
   }
 
+  // Normalize destinations, including domains entered without a protocol.
+  let destination: URL;
+  try {
+    const rawUrl = item.affiliate_url.trim();
+    destination = new URL(/^https?:\\/\\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
+    if (!["http:", "https:"].includes(destination.protocol)) throw new Error("Unsupported URL protocol");
+  } catch {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
   // 2. Increment the click counter
   await supabase
     .from("affiliate_links")
@@ -30,5 +40,5 @@ export async function GET(
     .eq("id", item.id);
 
   // 3. Forward customer to the actual affiliate URL
-  return NextResponse.redirect(item.affiliate_url, { status: 302 });
+  return NextResponse.redirect(destination, { status: 302 });
 }
